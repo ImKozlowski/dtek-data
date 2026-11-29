@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T20:45:58.383530+00:00",
+  "generated_at": "2026-11-29T21:01:15.583151+00:00",
   "groups": {
     "GPV1.1": {
       "preset": {
@@ -210,7 +210,7 @@
         "21": "yes",
         "22": "yes",
         "23": "second",
-        "24": "no"
+        "24": "yes"
       },
       "fact_timestamp": "1795903200",
       "fact_tomorrow": {
@@ -3206,7 +3206,7 @@
       "fact_yesterday_timestamp": "1795816800"
     }
   },
-  "fact_update": "29.11.2026 21:33",
+  "fact_update": "29.11.2026 22:52",
   "time_zone": {
     "1": "00-01",
     "2": "01-02",
@@ -3257,5 +3257,5 @@
     "7": "Неділя"
   },
   "is_active": true,
-  "update_timestamp": "22:35 29.11.2026"
+  "update_timestamp": "22:50 29.11.2026"
 }
