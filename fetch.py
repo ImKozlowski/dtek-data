@@ -3,10 +3,12 @@ import json
 import os
 from datetime import datetime, timezone
 
-import aiohttp
+from aiohttp import ClientSession
 from dtek_client import DtekClient
+from dtek_client.browser_auth import get_cleared_cookies
 
 # ================= НАЛАШТУВАННЯ =================
+SCHEDULE_URL = "https://www.dtek-krem.com.ua/ua/shutdowns"
 AJAX_URL = "https://www.dtek-krem.com.ua/ua/ajax"
 REGION = "krem"
 CITY = os.environ.get("DTEK_CITY", "м. Ірпінь")
@@ -16,6 +18,7 @@ ATTEMPT_TIMEOUT = 150
 MAX_DAY_GAP = 90000
 # ================================================
 
+
 def slot_to_str(status) -> str:
     if status is None:
         return "unknown"
@@ -23,12 +26,14 @@ def slot_to_str(status) -> str:
         return status.value
     return str(status)
 
+
 def load_previous() -> dict:
     try:
         with open(OUTPUT_FILE, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
+
 
 def previous_yesterday(prev_group: dict, today_ts: str):
     ts, hours = prev_group.get("fact_timestamp"), prev_group.get("fact")
@@ -38,6 +43,7 @@ def previous_yesterday(prev_group: dict, today_ts: str):
     if ts and hours and 0 < int(today_ts) - int(ts) <= MAX_DAY_GAP:
         return hours, ts
     return None, None
+
 
 def carry_over(data: dict, previous: dict):
     prev_groups = previous.get("groups", {})
@@ -56,6 +62,7 @@ def carry_over(data: dict, previous: dict):
                 have.add(ts)
     if not data.get("fact_update") and previous.get("fact_update"):
         data["fact_update"] = previous["fact_update"]
+
 
 def convert_schedule(result, previous: dict) -> dict:
     out = {
@@ -122,8 +129,16 @@ def convert_schedule(result, previous: dict) -> dict:
 
 
 async def fetch_result():
-    # Бібліотека сама створить aiohttp сесію і вирішить CSRF
-    async with DtekClient(REGION, ajax_url=AJAX_URL) as client:
+    # 1. Отримуємо cookies через Playwright (обходимо Incapsula WAF)
+    cookies, csrf_token = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
+    print(f"Отримано {len(cookies)} cookies")
+    
+    # 2. Створюємо aiohttp сесію (версія 0.2.1 очікує саме aiohttp)
+    session = ClientSession()
+    session.cookie_jar.update_cookies(cookies)
+    
+    # 3. Передаємо сесію в DtekClient
+    async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
         return await client.get_home_num(city=CITY, street=STREET)
 
 
@@ -152,6 +167,7 @@ async def main():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     print(f"Успішно записано у {OUTPUT_FILE}, груп: {len(data['groups'])}")
+
 
 if __name__ == "__main__":
     asyncio.run(main())
