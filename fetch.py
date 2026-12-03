@@ -128,17 +128,28 @@ def convert_schedule(result, previous: dict) -> dict:
     return out
 
 async def fetch_result():
-    # 1. Отримуємо cookies через Playwright (обходимо Incapsula WAF)
+    # 1. Отримуємо cookies через Playwright
     cookies, csrf_token = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
     print(f"Отримано {len(cookies)} cookies")
     
-    # 2. Створюємо aiohttp сесію, передаючи cookies як словник
-    # (aiohttp сам обробить їх належним чином)
-    async with ClientSession(cookies=cookies) as session:
-        # 3. Передаємо сесію в DtekClient
+    # 2. ФІЛЬТРУЄМО: залишаємо лише ті ключі, які є іменами cookie,
+    #    а не метаданими (Domain, Path, Expires тощо)
+    #    Зазвичай get_cleared_cookies повертає словник, де ключі — це імена cookie.
+    #    Якщо ж він повертає список словників (як Playwright), потрібно конвертувати.
+    
+    # Спроба 1: Якщо cookies - це словник (найімовірніше для цієї бібліотеки)
+    if isinstance(cookies, dict):
+        # Видаляємо зарезервовані ключі, якщо вони випадково є
+        reserved = {'Domain', 'Path', 'Expires', 'SameSite', 'Secure', 'HttpOnly', 'Max-Age'}
+        filtered_cookies = {k: v for k, v in cookies.items() if k not in reserved}
+    else:
+        # Спроба 2: Якщо cookies - це список словників (формат Playwright)
+        filtered_cookies = {c['name']: c['value'] for c in cookies if 'name' in c and 'value' in c}
+    
+    # 3. Створюємо aiohttp сесію з відфільтрованими cookie
+    async with ClientSession(cookies=filtered_cookies) as session:
         async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
             return await client.get_home_num(city=CITY, street=STREET)
-
 
 async def main():
     print(f"[{datetime.now(timezone.utc)}] Починаємо отримання даних ДТЕК...")
