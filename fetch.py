@@ -127,19 +127,17 @@ def convert_schedule(result, previous: dict) -> dict:
     carry_over(out, previous)
     return out
 
-
 async def fetch_result():
     # 1. Отримуємо cookies через Playwright (обходимо Incapsula WAF)
     cookies, csrf_token = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
     print(f"Отримано {len(cookies)} cookies")
     
-    # 2. Створюємо aiohttp сесію (версія 0.2.1 очікує саме aiohttp)
-    session = ClientSession()
-    session.cookie_jar.update_cookies(cookies)
-    
-    # 3. Передаємо сесію в DtekClient
-    async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
-        return await client.get_home_num(city=CITY, street=STREET)
+    # 2. Створюємо aiohttp сесію, передаючи cookies як словник
+    # (aiohttp сам обробить їх належним чином)
+    async with ClientSession(cookies=cookies) as session:
+        # 3. Передаємо сесію в DtekClient
+        async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
+            return await client.get_home_num(city=CITY, street=STREET)
 
 
 async def main():
