@@ -90,45 +90,113 @@
       }
     ]
   },
-  "last_seen": {},
+  "last_seen": {
+    "5b617115-e172-4441-8eeb-3a9f6f3d11b2": "2026-12-25T15:16:34.877986+02:00"
+  },
   "mikrotik_owner_group": "GPV1.2",
   "mikrotik_status": "no",
   "mikrotik_last_real_status": "no",
   "mikrotik_last_seen": "2026-12-24T11:34:25.637577+02:00",
   "history": {
     "2026-12-18": [
-      {"time": "01:04", "status": "yes"},
-      {"time": "07:35", "status": "no"},
-      {"time": "14:57", "status": "yes"},
-      {"time": "18:27", "status": "no"},
-      {"time": "21:54", "status": "yes"}
+      {
+        "time": "01:04",
+        "status": "yes"
+      },
+      {
+        "time": "07:35",
+        "status": "no"
+      },
+      {
+        "time": "14:57",
+        "status": "yes"
+      },
+      {
+        "time": "18:27",
+        "status": "no"
+      },
+      {
+        "time": "21:54",
+        "status": "yes"
+      }
     ],
     "2026-12-19": [
-      {"time": "15:59", "status": "no"},
-      {"time": "19:19", "status": "yes"}
+      {
+        "time": "15:59",
+        "status": "no"
+      },
+      {
+        "time": "19:19",
+        "status": "yes"
+      }
     ],
     "2026-12-20": [
-      {"time": "12:02", "status": "no"},
-      {"time": "16:45", "status": "yes"},
-      {"time": "23:41", "status": "no"},
-      {"time": "23:50", "status": "yes"}
+      {
+        "time": "12:02",
+        "status": "no"
+      },
+      {
+        "time": "16:45",
+        "status": "yes"
+      },
+      {
+        "time": "23:41",
+        "status": "no"
+      },
+      {
+        "time": "23:50",
+        "status": "yes"
+      }
     ],
     "2026-12-21": [
-      {"time": "10:04", "status": "no"},
-      {"time": "14:40", "status": "yes"},
-      {"time": "20:34", "status": "no"},
-      {"time": "23:18", "status": "yes"}
+      {
+        "time": "10:04",
+        "status": "no"
+      },
+      {
+        "time": "14:40",
+        "status": "yes"
+      },
+      {
+        "time": "20:34",
+        "status": "no"
+      },
+      {
+        "time": "23:18",
+        "status": "yes"
+      }
     ],
     "2026-12-22": [
-      {"time": "07:59", "status": "no"},
-      {"time": "10:28", "status": "yes"},
-      {"time": "18:03", "status": "no"},
-      {"time": "20:28", "status": "yes"}
+      {
+        "time": "07:59",
+        "status": "no"
+      },
+      {
+        "time": "10:28",
+        "status": "yes"
+      },
+      {
+        "time": "18:03",
+        "status": "no"
+      },
+      {
+        "time": "20:28",
+        "status": "yes"
+      }
     ],
     "2026-12-24": [
-      {"time": "00:29", "status": "no"},
-      {"time": "03:35", "status": "yes"},
-      {"time": "10:31", "status": "no"}
+      {
+        "time": "00:29",
+        "status": "no"
+      },
+      {
+        "time": "03:35",
+        "status": "yes"
+      },
+      {
+        "time": "10:31",
+        "status": "no"
+      }
     ]
   }
 }
