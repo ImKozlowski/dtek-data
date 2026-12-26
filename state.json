@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T14:16:00.168050+02:00",
+  "exported_at": "2026-12-26T14:24:38.051557+02:00",
   "devices": [
     "48104e2c-e822-412a-b7c3-9987b4b6d6be",
     "5b617115-e172-4441-8eeb-3a9f6f3d11b2",
@@ -102,7 +102,7 @@
   "mikrotik_owner_group": "GPV1.2",
   "mikrotik_status": "yes",
   "mikrotik_last_real_status": "yes",
-  "mikrotik_last_seen": "2026-12-26T14:14:37.917877+02:00",
+  "mikrotik_last_seen": "2026-12-26T14:24:37.940408+02:00",
   "history": {
     "2026-12-18": [
       {
