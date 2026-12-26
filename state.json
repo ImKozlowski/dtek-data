@@ -1,21 +1,11 @@
 {
   "exported_at": "2026-12-25T00:00:00+00:00",
   "devices": [
-    "48104e2c-e822-412a-b7c3-9987b4b6d6be",
     "5b617115-e172-4441-8eeb-3a9f6f3d11b2",
-    "8ef4432a-95cf-41b9-9d84-19b646e18181",
-    "b19db23a-f9a6-4ee1-ae9b-8272db1b6c7e",
-    "d2c0e633-29e5-4f0c-abac-666014092525",
-    "ed034c77-243d-4319-97a0-aef3f76dba08",
     "1e0f18e9-091e-4182-b48a-43a4a2dfe9f3"
   ],
   "user_group": {
-    "48104e2c-e822-412a-b7c3-9987b4b6d6be": "GPV1.2",
     "5b617115-e172-4441-8eeb-3a9f6f3d11b2": "GPV1.2",
-    "8ef4432a-95cf-41b9-9d84-19b646e18181": "GPV2.1",
-    "b19db23a-f9a6-4ee1-ae9b-8272db1b6c7e": "GPV6.1",
-    "d2c0e633-29e5-4f0c-abac-666014092525": "GPV1.2",
-    "ed034c77-243d-4319-97a0-aef3f76dba08": "GPV1.2",
     "1e0f18e9-091e-4182-b48a-43a4a2dfe9f3": "GPV2.1"
   },
   "push_subscriptions": {
@@ -29,16 +19,6 @@
         }
       }
     ],
-    "48104e2c-e822-412a-b7c3-9987b4b6d6be": [
-      {
-        "endpoint": "https://web.push.apple.com/QL0pGTNtgm6Wx7jOUZgGl9niAFl93SkYS9KjMftDy71mDjZEyEsPIdWRV9Fw9jIxvapKf02BSc-r85180PKakESszHme97Pszp-yzgBkVrpg13DIJ5k1Y6EW1BJJToJWDrxDRNQEYgF49YQBh4uOejNBgXCYKpWBUxHpjZ1cnD4",
-        "expirationTime": null,
-        "keys": {
-          "p256dh": "BHKcdQEgEIdvpDVXmBxfp3IyzA9hKlZwauSpEdlF6L3fYEDrUYAr_WCcAFx5RZR7Ubr58IFVKCDj5urnY-AUCVI",
-          "auth": "M6qVWng1RoVT0pxKt_-z3g"
-        }
-      }
-    ],
     "5b617115-e172-4441-8eeb-3a9f6f3d11b2": [
       {
         "endpoint": "https://fcm.googleapis.com/fcm/send/ciCyrXhpCb4:APA91bGrnOn-yDWrUmh9MhnHW5orPIx2zHVHNBRs5Pgh0YtARXnG3N9oUImpdLAr27hUXKrF1mOEXWX2Oi7f4trZst6_eH1TSwYFuc9VBnoqS3eVL1tHhYf5FSvVD-pIckNEBqEktPIY",
@@ -46,46 +26,6 @@
         "keys": {
           "p256dh": "BKjda7HywgJqWoRhFUBT0UxJWj9GOmXSSIwqjHBChFAva7wQ3J1LmMksGc25jOqovuhhZh0jpAjearwqU7VvLc0",
           "auth": "TlyMgvrf5YsYppzVrorurg"
-        }
-      }
-    ],
-    "8ef4432a-95cf-41b9-9d84-19b646e18181": [
-      {
-        "endpoint": "https://fcm.googleapis.com/fcm/send/fde3XQr2qQw:APA91bHggiOC2CjULlQJf8VmpaMf8YuQOPBaaM-f74pq4oC1tutwQ5-iXnW8-t7PvoMcn2brzOFeFaxKSvfDQD4ipZTz9sGaHR9_H0Rcv7_jzemhmpeT8q5f7hAc88P_viyn3FKrBgCa",
-        "expirationTime": null,
-        "keys": {
-          "p256dh": "BKQqkC3jeRoc2KfdzzwQy1W3tX8BrctQi8P524t1z4DlFC4YxcJcMKs08ZIaNxeTRqCX67iay9hm_JH-UQXiC_M",
-          "auth": "HSXX4Rdo99FYbU55VvulPw"
-        }
-      }
-    ],
-    "b19db23a-f9a6-4ee1-ae9b-8272db1b6c7e": [
-      {
-        "endpoint": "https://web.push.apple.com/QG-AINzTFsRFCwYIo5MNyuhFWPUvbYT5gMwBfyI9658vA04ynsF9H_GAjCN4Wmj-URkY1ea8edwYBFuqt-wrGt6DJsmjgCt1EdP5--YVTgVq5N027_bjQSrDYIble0MsEWoL95Lo7aigkU7sQ2ZEMEE6gDf00ex447gTHBIHZvE",
-        "expirationTime": null,
-        "keys": {
-          "p256dh": "BEFtk0bX-JDM8tecQj9sFe_LoHxlaVLER7kaZzRiFaWTks13IWgq3XatLRHp4dStQNa-gTaFLl-zqyAlEyDJ9w4",
-          "auth": "lX4KQ1mqCLq4QRLSQQFCqw"
-        }
-      }
-    ],
-    "d2c0e633-29e5-4f0c-abac-666014092525": [
-      {
-        "endpoint": "https://fcm.googleapis.com/fcm/send/d_M95A30z0k:APA91bFC2og8P_YvZ93PLtI77rx0p7DNQlgiHgqbl8_z6Lg4SrPdpnJGM9F7X4wZ24SX55qvMQ0Rqlso9DXceY4ktpTDjw0pelqvbPEDeA9p8uw9R1spKh7yoRJM0oFW2VM1YDpv7gG7",
-        "expirationTime": null,
-        "keys": {
-          "p256dh": "BKjowgxljx8OQsGq-9dv7eIQgfjgwCTu7Fh5tcKh0tS6DGpkemyDpiaKZi4MrVJgrNCrVN-a1ZtvEDn1UeVc9Ek",
-          "auth": "iFAiyhU6YpAAvx-9yRiFCA"
-        }
-      }
-    ],
-    "ed034c77-243d-4319-97a0-aef3f76dba08": [
-      {
-        "endpoint": "https://web.push.apple.com/QLfZT3FCPbvmIpVfCpXXy4MiYkzQbpTkcXq1UO-gwTGKlvmrUX24NEsOOhy_xduIGILVfJRiOQePDpR2Jxd_j21uzeR0cwYDpGj09ruao7W3_QfapbpQaljjgtPvu-5JngTd9SbOHNviMif-CuGbgNmmST_VEGUGUe4AwMyUHfY",
-        "expirationTime": null,
-        "keys": {
-          "p256dh": "BHjA8iGJo-IHfnvjNRAGQlRH72EfKcxEg1UtSYws34PUXAYg7Wmr8_M_-npZ4DEF5Wq9UWHB-tON8dsCsDH-ECs",
-          "auth": "WlDaJ_uC10SJGTRNuUOG7Q"
         }
       }
     ]
@@ -97,7 +37,7 @@
   "mikrotik_owner_group": "GPV1.2",
   "mikrotik_status": "yes",
   "mikrotik_last_real_status": "yes",
-  "mikrotik_last_seen": "2026-12-26T12:35:24.405920+02:00",
+  "mikrotik_last_seen": "2026-12-26T12:45:24.410672+02:00",
   "history": {
     "2026-12-18": [
       {
@@ -202,16 +142,6 @@
     "2026-12-25": [
       {
         "time": "04:00",
-        "status": "yes"
-      }
-    ],
-    "2026-12-26": [
-      {
-        "time": "04:30",
-        "status": "no"
-      },
-      {
-        "time": "06:50",
         "status": "yes"
       }
     ]
