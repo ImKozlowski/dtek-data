@@ -143,6 +143,14 @@
       {
         "time": "04:00",
         "status": "yes"
+      },
+      {
+        "time": "18:37",
+        "status": "no"
+      },
+      {
+        "time": "22:01",
+        "status": "yes"
       }
     ]
   },
