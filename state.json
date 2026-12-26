@@ -91,13 +91,12 @@
     ]
   },
   "last_seen": {
-    "1e0f18e9-091e-4182-b48a-43a4a2dfe9f3": "2026-12-26T05:07:05.917098+02:00",
-    "48104e2c-e822-412a-b7c3-9987b4b6d6be": "2026-12-26T08:57:29.142957+02:00"
+    "1e0f18e9-091e-4182-b48a-43a4a2dfe9f3": "2026-12-26T05:07:05.917098+02:00"
   },
   "mikrotik_owner_group": "GPV1.2",
   "mikrotik_status": "yes",
   "mikrotik_last_real_status": "yes",
-  "mikrotik_last_seen": "2026-12-26T08:57:24.395695+02:00",
+  "mikrotik_last_seen": "2026-12-26T08:58:24.410181+02:00",
   "history": {
     "2026-12-18": [
       {
