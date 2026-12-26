@@ -37,7 +37,7 @@
   "mikrotik_owner_group": "GPV1.2",
   "mikrotik_status": "yes",
   "mikrotik_last_real_status": "yes",
-  "mikrotik_last_seen": "2026-12-26T12:52:24.403776+02:00",
+  "mikrotik_last_seen": "2026-12-26T13:10:37.914624+02:00",
   "history": {
     "2026-12-18": [
       {
@@ -148,10 +148,10 @@
     "2026-12-26": [
       {
         "time": "12:52",
-        "status": "offline"
+        "status": "no"
       },
       {
-        "time": "12:52",
+        "time": "13:03",
         "status": "yes"
       }
     ]
