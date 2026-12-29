@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T07:01:15.212738+00:00",
+  "generated_at": "2026-12-29T07:16:01.741475+00:00",
   "groups": {
     "GPV1.1": {
       "preset": {
@@ -2130,7 +2130,7 @@
         "21": "first",
         "22": "yes",
         "23": "yes",
-        "24": "second"
+        "24": "no"
       },
       "fact_timestamp": "1798495200",
       "fact_yesterday": {
@@ -2370,7 +2370,7 @@
         "21": "first",
         "22": "yes",
         "23": "yes",
-        "24": "second"
+        "24": "no"
       },
       "fact_timestamp": "1798495200",
       "fact_yesterday": {
@@ -2610,7 +2610,7 @@
         "21": "no",
         "22": "no",
         "23": "yes",
-        "24": "no"
+        "24": "second"
       },
       "fact_timestamp": "1798495200",
       "fact_yesterday": {
@@ -2850,7 +2850,7 @@
         "21": "no",
         "22": "no",
         "23": "yes",
-        "24": "no"
+        "24": "second"
       },
       "fact_timestamp": "1798495200",
       "fact_yesterday": {
@@ -2882,7 +2882,7 @@
       "fact_yesterday_timestamp": "1798408800"
     }
   },
-  "fact_update": "29.12.2026 08:55",
+  "fact_update": "29.12.2026 08:59",
   "time_zone": {
     "1": "00-01",
     "2": "01-02",
@@ -2933,5 +2933,5 @@
     "7": "Неділя"
   },
   "is_active": true,
-  "update_timestamp": "08:53 29.12.2026"
+  "update_timestamp": "09:04 29.12.2026"
 }
