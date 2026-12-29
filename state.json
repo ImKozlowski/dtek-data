@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-29T03:58:16.388818+02:00",
+  "exported_at": "2026-12-29T04:31:47.104632+02:00",
   "devices": [
     "48104e2c-e822-412a-b7c3-9987b4b6d6be",
     "5b617115-e172-4441-8eeb-3a9f6f3d11b2",
@@ -100,9 +100,9 @@
     "ed034c77-243d-4319-97a0-aef3f76dba08": "2026-12-28T18:42:43.779973+02:00"
   },
   "mikrotik_owner_group": "GPV1.2",
-  "mikrotik_status": "offline",
-  "mikrotik_last_real_status": "no",
-  "mikrotik_last_seen": "2026-12-29T03:32:25.838155+02:00",
+  "mikrotik_status": "yes",
+  "mikrotik_last_real_status": "yes",
+  "mikrotik_last_seen": "2026-12-29T04:31:46.956487+02:00",
   "history": {
     "2026-12-18": [
       {
@@ -290,8 +290,8 @@
     ],
     "2026-12-29": [
       {
-        "time": "03:58",
-        "status": "offline"
+        "time": "04:28",
+        "status": "yes"
       }
     ]
   },
