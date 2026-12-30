@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-30T17:43:12.402086+02:00",
+  "exported_at": "2026-12-30T17:43:14.406881+02:00",
   "devices": [
     "48104e2c-e822-412a-b7c3-9987b4b6d6be",
     "5b617115-e172-4441-8eeb-3a9f6f3d11b2",
@@ -363,14 +363,14 @@
     }
   },
   "parser_alert": {
-    "state": "stale",
-    "since": "2026-12-29T23:03:12.914104+02:00",
-    "notified_at": "2026-12-30T13:01:16.102094+02:00",
-    "kind": "stale"
+    "state": "ok",
+    "since": null,
+    "notified_at": null,
+    "kind": null
   },
   "emergency_alert": {
-    "active": false,
-    "since": null,
-    "notified": false
+    "active": true,
+    "since": "2026-12-30T17:43:12.737790+02:00",
+    "notified": true
   }
 }
