@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from aiohttp import ClientSession
 from dtek_client import DtekClient
 from dtek_client.browser_auth import get_cleared_cookies
+from playwright.async_api import async_playwright
 
 # ================= НАЛАШТУВАННЯ =================
 SCHEDULE_URL = "https://www.dtek-krem.com.ua/ua/shutdowns"
@@ -15,8 +16,14 @@ REGION = "krem"
 CITY = os.environ.get("DTEK_CITY", "м. Ірпінь")
 STREET = os.environ.get("DTEK_STREET", "вул. Незалежності")
 OUTPUT_FILE = "schedule.json"
-ATTEMPT_TIMEOUT = 150
+ATTEMPT_TIMEOUT = 90
 MAX_DAY_GAP = 90000
+MAX_ATTEMPTS = 2
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 EMERGENCY_KEYWORDS = (
     "екстрені відключення",
     "аварійні відключення",
@@ -24,6 +31,10 @@ EMERGENCY_KEYWORDS = (
     "графіки не діють",
 )
 # ================================================
+
+
+def log(msg: str):
+    print(f"[{datetime.now(timezone.utc).strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
 def slot_to_str(status) -> str:
@@ -34,12 +45,42 @@ def slot_to_str(status) -> str:
     return str(status)
 
 
+def normalize_text(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "").replace("\xa0", " ").replace("\u202f", " ")).strip()
+
+
+def is_emergency_text(text: str) -> bool:
+    low = normalize_text(text).lower()
+    if not low:
+        return False
+    return any(k in low for k in EMERGENCY_KEYWORDS)
+
+
 def load_previous() -> dict:
     try:
         with open(OUTPUT_FILE, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
+
+
+def save_json(data: dict):
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def save_emergency(previous: dict, emergency_text: str):
+    now_iso = datetime.now(timezone.utc).isoformat()
+    out = dict(previous) if isinstance(previous, dict) else {}
+    out.setdefault("groups", {})
+    out["generated_at"] = now_iso
+    out["emergency"] = True
+    out["emergency_text"] = normalize_text(emergency_text)
+    if not previous.get("emergency") or not out.get("emergency_since"):
+        out["emergency_since"] = now_iso
+    out["is_active"] = False
+    save_json(out)
+    log(f"Збережено режим ЕКСТРЕНИХ відключень: {out['emergency_text'][:120]}")
 
 
 def previous_yesterday(prev_group: dict, today_ts: str):
@@ -138,105 +179,149 @@ def convert_schedule(result, previous: dict) -> dict:
     return out
 
 
-async def fetch_emergency_notice() -> str:
-    """Перевіряє, чи на сторінці ДТЕК замість графіків показано модалку екстрених відключень."""
-    from playwright.async_api import async_playwright
+def filter_cookies(cookies) -> dict:
+    if isinstance(cookies, dict):
+        reserved = {"Domain", "Path", "Expires", "SameSite", "Secure", "HttpOnly", "Max-Age"}
+        return {k: v for k, v in cookies.items() if k not in reserved}
+    return {c["name"]: c["value"] for c in cookies if "name" in c and "value" in c}
 
+
+async def inspect_page_playwright(wait_sec: int = 40):
+    """Відкриває сторінку один раз і повертає:
+    (emergency_text_or_None, cookies_dict, csrf_token_or_None).
+    """
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
+        browser = await p.chromium.launch(
+            headless=True,
+            args=[
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-blink-features=AutomationControlled",
+            ],
+        )
         try:
-            page = await browser.new_page()
-            await page.goto(SCHEDULE_URL, wait_until="domcontentloaded", timeout=45000)
-            try:
-                await page.wait_for_selector("#modal-attention .m-attention__text", state="attached", timeout=20000)
-            except Exception:
-                await page.wait_for_timeout(4000)
-            text = await page.evaluate(
-                """() => {
-                    const el = document.querySelector('#modal-attention .m-attention__text');
-                    return el ? (el.textContent || '') : '';
-                }"""
+            context = await browser.new_context(
+                user_agent=USER_AGENT,
+                locale="uk-UA",
+                viewport={"width": 1366, "height": 900},
             )
-            cleaned = re.sub(r"\s+", " ", text or "").strip()
-            return cleaned
+            page = await context.new_page()
+            log(f"Відкриваємо {SCHEDULE_URL}...")
+            await page.goto(SCHEDULE_URL, wait_until="domcontentloaded", timeout=45000)
+
+            deadline = asyncio.get_running_loop().time() + wait_sec
+            modal_text = ""
+            csrf_token = None
+
+            while asyncio.get_running_loop().time() < deadline:
+                state = await page.evaluate("""() => {
+                    const modal = document.querySelector('#modal-attention .m-attention__text')
+                               || document.querySelector('#modal-attention');
+                    const metaCsrf = document.querySelector('meta[name="csrf-token"]');
+                    const inputCsrf = document.querySelector('input[name="_csrf-dtek-krem"], input[name^="_csrf"]');
+                    return {
+                        url: location.href,
+                        title: document.title || '',
+                        modalText: modal ? (modal.innerText || modal.textContent || '').trim() : '',
+                        csrf: (metaCsrf && metaCsrf.content) || (inputCsrf && inputCsrf.value) || null,
+                        hasForm: !!document.querySelector('#discon_form, #city, input[name="city"]')
+                    };
+                }""")
+
+                modal_text = normalize_text(state.get("modalText", ""))
+                csrf_token = state.get("csrf")
+
+                if modal_text and is_emergency_text(modal_text):
+                    log(f"Знайдено #modal-attention (title='{state.get('title')}')")
+                    cookies = filter_cookies(await context.cookies())
+                    return modal_text, cookies, csrf_token
+
+                if csrf_token and state.get("hasForm"):
+                    log(f"Знайдено форму графіка (csrf=ok, title='{state.get('title')}')")
+                    cookies = filter_cookies(await context.cookies())
+                    return None, cookies, csrf_token
+
+                await asyncio.sleep(1.5)
+
+            # Після таймауту логуємо діагностику, що саме показав сайт
+            diag = await page.evaluate("""() => ({
+                url: location.href,
+                title: document.title || '',
+                hasMetaCsrf: !!document.querySelector('meta[name="csrf-token"]'),
+                hasInputCsrf: !!document.querySelector('input[name^="_csrf"]'),
+                hasModal: !!document.querySelector('#modal-attention'),
+                snippet: (document.body && document.body.innerText || '').slice(0, 260)
+            })""")
+            log(
+                f"Таймаут очікування сторінки: title='{diag['title']}', url='{diag['url']}', "
+                f"meta_csrf={diag['hasMetaCsrf']}, input_csrf={diag['hasInputCsrf']}, "
+                f"modal={diag['hasModal']}"
+            )
+            if diag.get("snippet"):
+                log(f"Початок тексту: {normalize_text(diag['snippet'])}")
+
+            if modal_text and is_emergency_text(modal_text):
+                cookies = filter_cookies(await context.cookies())
+                return modal_text, cookies, csrf_token
+
+            cookies = filter_cookies(await context.cookies())
+            return None, cookies, csrf_token
         finally:
             await browser.close()
 
 
-def is_emergency_text(text: str) -> bool:
-    low = (text or "").lower()
-    return any(k in low for k in EMERGENCY_KEYWORDS)
-
-
-def save_emergency(previous: dict, text: str):
-    if not previous.get("groups"):
-        raise RuntimeError("Немає попередніх груп, а сайт показує екстрені відключення")
-    now_iso = datetime.now(timezone.utc).isoformat()
-    data = dict(previous)
-    data["generated_at"] = now_iso
-    data["emergency"] = True
-    data["emergency_text"] = text
-    data["emergency_since"] = previous.get("emergency_since") if previous.get("emergency") else now_iso
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    print(f"🚨 Виявлено екстрені відключення: {text}")
-
-
-async def fetch_result():
-    cookies, csrf_token = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
-    print(f"Отримано {len(cookies)} cookies, csrf={'ok' if csrf_token else 'none'}")
-
-    if isinstance(cookies, dict):
-        reserved = {"Domain", "Path", "Expires", "SameSite", "Secure", "HttpOnly", "Max-Age"}
-        filtered_cookies = {k: v for k, v in cookies.items() if k not in reserved}
-    else:
-        filtered_cookies = {c["name"]: c["value"] for c in cookies if "name" in c and "value" in c}
-
-    async with ClientSession(cookies=filtered_cookies) as session:
+async def fetch_schedule_with_cookies(cookies: dict):
+    async with ClientSession(cookies=cookies, headers={"User-Agent": USER_AGENT}) as session:
         async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
             return await client.get_home_num(city=CITY, street=STREET)
 
 
+async def attempt_fetch(previous: dict) -> str:
+    emergency_text, cookies, csrf_token = await inspect_page_playwright(wait_sec=40)
+    log(f"Отримано {len(cookies)} cookies, csrf={'ok' if csrf_token else 'none'}")
+
+    if emergency_text:
+        save_emergency(previous, emergency_text)
+        return "emergency"
+
+    # Спочатку пробуємо cookies з нашої ж сесії
+    if cookies and csrf_token:
+        result = await fetch_schedule_with_cookies(cookies)
+        out = convert_schedule(result, previous)
+        save_json(out)
+        log(f"Збережено графік для {len(out.get('groups', {}))} груп")
+        return "schedule"
+
+    # Запасний варіант — штатний get_cleared_cookies (якщо сторінка змінилась)
+    log("Пробуємо запасний get_cleared_cookies()...")
+    raw_cookies, _ = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
+    filtered = filter_cookies(raw_cookies)
+    log(f"get_cleared_cookies повернув {len(filtered)} cookies")
+    result = await fetch_schedule_with_cookies(filtered)
+    out = convert_schedule(result, previous)
+    save_json(out)
+    log(f"Збережено графік для {len(out.get('groups', {}))} груп")
+    return "schedule"
+
+
 async def main():
-    print(f"[{datetime.now(timezone.utc)}] Починаємо отримання даних ДТЕК...")
-    print(f"Використовуємо: city={CITY}, street={STREET}")
+    log(f"Починаємо отримання даних ДТЕК (city={CITY}, street={STREET})...")
     previous = load_previous()
+    last_err = None
 
-    # Швидка перевірка на екстрені відключення після першої невдачі (щоб не чекати 3 таймаути)
-    result = None
-    for attempt in range(1, 4):
+    for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            result = await asyncio.wait_for(fetch_result(), timeout=ATTEMPT_TIMEOUT)
-            break
-        except ImportError:
-            raise
-        except Exception as e:
-            print(f"Спроба {attempt}/3 невдала: {e!r}")
-            try:
-                notice = await asyncio.wait_for(fetch_emergency_notice(), timeout=60)
-                if is_emergency_text(notice):
-                    save_emergency(previous, notice)
-                    return
-                if notice:
-                    print(f"Знайдено #modal-attention (не екстрені): {notice[:200]}")
-            except Exception as e2:
-                print(f"Не вдалося перевірити #modal-attention: {e2!r}")
-
-            if attempt == 3:
-                raise
-            await asyncio.sleep(20 * attempt)
-
-    data = convert_schedule(result, previous)
-    if not data["groups"]:
-        notice = await asyncio.wait_for(fetch_emergency_notice(), timeout=60)
-        if is_emergency_text(notice):
-            save_emergency(previous, notice)
+            log(f"Спроба {attempt}/{MAX_ATTEMPTS}")
+            status = await asyncio.wait_for(attempt_fetch(previous), timeout=ATTEMPT_TIMEOUT)
+            log(f"Готово: {status}")
             return
-        raise RuntimeError("Порожня відповідь: schedule.json не перезаписано")
+        except Exception as e:
+            last_err = e
+            log(f"Спроба {attempt}/{MAX_ATTEMPTS} невдала: {type(e).__name__}: {e}")
+            if attempt < MAX_ATTEMPTS:
+                await asyncio.sleep(3)
 
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    print(f"Успішно записано у {OUTPUT_FILE}, груп: {len(data['groups'])}")
+    raise RuntimeError(f"Усі {MAX_ATTEMPTS} спроби невдалі: {last_err}")
 
 
 if __name__ == "__main__":
