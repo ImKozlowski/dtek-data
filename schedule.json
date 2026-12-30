@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T21:01:20.252634+00:00",
+  "generated_at": "2026-12-30T21:15:57.957392+00:00",
   "source": "uapowerguardkit/outage-data-ua",
   "groups": {
     "GPV1.1": {
@@ -35,8 +35,8 @@
         "20": "no",
         "21": "no",
         "22": "yes",
-        "23": "no",
-        "24": "no"
+        "23": "first",
+        "24": "yes"
       },
       "fact_timestamp": "1798581600",
       "fact_yesterday": {
@@ -929,8 +929,8 @@
     "6": "Субота",
     "7": "Неділя"
   },
-  "update_timestamp": "2026-12-30T15:25:53.567Z",
-  "mirror_last_updated": "2026-12-30T15:25:53.567Z",
+  "update_timestamp": "2026-12-30T21:11:10.586Z",
+  "mirror_last_updated": "2026-12-30T21:11:10.586Z",
   "emergency": true,
   "emergency_text": "Екстрені відключення. Плановий графік не діє.",
   "emergency_since": "2026-12-30T15:43:01.013925+00:00"
