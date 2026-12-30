@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 
 from aiohttp import ClientSession
 from dtek_client import DtekClient
-from dtek_client.browser_auth import get_cleared_cookies
 from playwright.async_api import async_playwright
 
 # ================= НАЛАШТУВАННЯ =================
@@ -16,20 +15,21 @@ REGION = "krem"
 CITY = os.environ.get("DTEK_CITY", "м. Ірпінь")
 STREET = os.environ.get("DTEK_STREET", "вул. Незалежності")
 OUTPUT_FILE = "schedule.json"
-ATTEMPT_TIMEOUT = 90
+ATTEMPT_TIMEOUT = 75
 MAX_DAY_GAP = 90000
 MAX_ATTEMPTS = 2
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
-)
 EMERGENCY_KEYWORDS = (
     "екстрені відключення",
     "аварійні відключення",
     "графіки відключень при цьому не діють",
     "графіки не діють",
 )
+STEALTH_JS = """
+Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+Object.defineProperty(navigator, 'languages', { get: () => ['uk-UA', 'uk', 'en-US', 'en'] });
+Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
+window.chrome = window.chrome || { runtime: {} };
+"""
 # ================================================
 
 
@@ -80,7 +80,7 @@ def save_emergency(previous: dict, emergency_text: str):
         out["emergency_since"] = now_iso
     out["is_active"] = False
     save_json(out)
-    log(f"Збережено режим ЕКСТРЕНИХ відключень: {out['emergency_text'][:120]}")
+    log(f"Збережено режим ЕКСТРЕНИХ відключень: {out['emergency_text'][:140]}")
 
 
 def previous_yesterday(prev_group: dict, today_ts: str):
@@ -186,10 +186,7 @@ def filter_cookies(cookies) -> dict:
     return {c["name"]: c["value"] for c in cookies if "name" in c and "value" in c}
 
 
-async def inspect_page_playwright(wait_sec: int = 40):
-    """Відкриває сторінку один раз і повертає:
-    (emergency_text_or_None, cookies_dict, csrf_token_or_None).
-    """
+async def inspect_page_playwright(wait_sec: int = 35):
     async with async_playwright() as p:
         browser = await p.chromium.launch(
             headless=True,
@@ -197,36 +194,50 @@ async def inspect_page_playwright(wait_sec: int = 40):
                 "--no-sandbox",
                 "--disable-setuid-sandbox",
                 "--disable-blink-features=AutomationControlled",
+                "--disable-dev-shm-usage",
             ],
         )
         try:
+            # Беремо реальний UA поточного Chromium, прибравши лише слово Headless
+            tmp_ctx = await browser.new_context()
+            tmp_page = await tmp_ctx.new_page()
+            real_ua = (await tmp_page.evaluate("() => navigator.userAgent")).replace("HeadlessChrome/", "Chrome/")
+            await tmp_ctx.close()
+
             context = await browser.new_context(
-                user_agent=USER_AGENT,
+                user_agent=real_ua,
                 locale="uk-UA",
+                timezone_id="Europe/Kyiv",
                 viewport={"width": 1366, "height": 900},
             )
+            await context.add_init_script(STEALTH_JS)
             page = await context.new_page()
+
             log(f"Відкриваємо {SCHEDULE_URL}...")
-            await page.goto(SCHEDULE_URL, wait_until="domcontentloaded", timeout=45000)
+            resp = await page.goto(SCHEDULE_URL, wait_until="domcontentloaded", timeout=40000)
+            http_status = resp.status if resp else None
+            log(f"HTTP статус: {http_status}")
 
             deadline = asyncio.get_running_loop().time() + wait_sec
-            modal_text = ""
-            csrf_token = None
-
             while asyncio.get_running_loop().time() < deadline:
-                state = await page.evaluate("""() => {
-                    const modal = document.querySelector('#modal-attention .m-attention__text')
-                               || document.querySelector('#modal-attention');
-                    const metaCsrf = document.querySelector('meta[name="csrf-token"]');
-                    const inputCsrf = document.querySelector('input[name="_csrf-dtek-krem"], input[name^="_csrf"]');
-                    return {
-                        url: location.href,
-                        title: document.title || '',
-                        modalText: modal ? (modal.innerText || modal.textContent || '').trim() : '',
-                        csrf: (metaCsrf && metaCsrf.content) || (inputCsrf && inputCsrf.value) || null,
-                        hasForm: !!document.querySelector('#discon_form, #city, input[name="city"]')
-                    };
-                }""")
+                try:
+                    state = await page.evaluate("""() => {
+                        const modal = document.querySelector('#modal-attention .m-attention__text')
+                                   || document.querySelector('#modal-attention');
+                        const metaCsrf = document.querySelector('meta[name="csrf-token"]');
+                        const inputCsrf = document.querySelector('input[name="_csrf-dtek-krem"], input[name^="_csrf"]');
+                        return {
+                            url: location.href,
+                            title: document.title || '',
+                            modalText: modal ? (modal.innerText || modal.textContent || '').trim() : '',
+                            csrf: (metaCsrf && metaCsrf.content) || (inputCsrf && inputCsrf.value) || null,
+                            hasForm: !!document.querySelector('#discon_form, #city, input[name="city"]')
+                        };
+                    }""")
+                except Exception:
+                    # Сторінка може перезавантажуватись після JS-challenge
+                    await asyncio.sleep(1.0)
+                    continue
 
                 modal_text = normalize_text(state.get("modalText", ""))
                 csrf_token = state.get("csrf")
@@ -234,70 +245,45 @@ async def inspect_page_playwright(wait_sec: int = 40):
                 if modal_text and is_emergency_text(modal_text):
                     log(f"Знайдено #modal-attention (title='{state.get('title')}')")
                     cookies = filter_cookies(await context.cookies())
-                    return modal_text, cookies, csrf_token
+                    return modal_text, cookies, csrf_token, real_ua
 
                 if csrf_token and state.get("hasForm"):
                     log(f"Знайдено форму графіка (csrf=ok, title='{state.get('title')}')")
                     cookies = filter_cookies(await context.cookies())
-                    return None, cookies, csrf_token
+                    return None, cookies, csrf_token, real_ua
 
                 await asyncio.sleep(1.5)
 
-            # Після таймауту логуємо діагностику, що саме показав сайт
-            diag = await page.evaluate("""() => ({
-                url: location.href,
-                title: document.title || '',
-                hasMetaCsrf: !!document.querySelector('meta[name="csrf-token"]'),
-                hasInputCsrf: !!document.querySelector('input[name^="_csrf"]'),
-                hasModal: !!document.querySelector('#modal-attention'),
-                snippet: (document.body && document.body.innerText || '').slice(0, 260)
-            })""")
-            log(
-                f"Таймаут очікування сторінки: title='{diag['title']}', url='{diag['url']}', "
-                f"meta_csrf={diag['hasMetaCsrf']}, input_csrf={diag['hasInputCsrf']}, "
-                f"modal={diag['hasModal']}"
-            )
-            if diag.get("snippet"):
-                log(f"Початок тексту: {normalize_text(diag['snippet'])}")
+            # Діагностика сторінки (назви cookies БЕЗ значень!)
+            raw_cookies = await context.cookies()
+            cookie_names = [c.get("name", "?") for c in raw_cookies]
+            frames = [f.url for f in page.frames]
+            html_head = normalize_text(await page.content())[:400]
+            log(f"Таймаут: status={http_status}, cookies={cookie_names}, frames={len(frames)}")
+            if len(frames) > 1:
+                log(f"Frame URLs: {frames[1:4]}")
+            log(f"HTML[:400]: {html_head}")
 
-            if modal_text and is_emergency_text(modal_text):
-                cookies = filter_cookies(await context.cookies())
-                return modal_text, cookies, csrf_token
-
-            cookies = filter_cookies(await context.cookies())
-            return None, cookies, csrf_token
+            return None, filter_cookies(raw_cookies), None, real_ua
         finally:
             await browser.close()
 
 
-async def fetch_schedule_with_cookies(cookies: dict):
-    async with ClientSession(cookies=cookies, headers={"User-Agent": USER_AGENT}) as session:
-        async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
-            return await client.get_home_num(city=CITY, street=STREET)
-
-
 async def attempt_fetch(previous: dict) -> str:
-    emergency_text, cookies, csrf_token = await inspect_page_playwright(wait_sec=40)
+    emergency_text, cookies, csrf_token, real_ua = await inspect_page_playwright(wait_sec=35)
     log(f"Отримано {len(cookies)} cookies, csrf={'ok' if csrf_token else 'none'}")
 
     if emergency_text:
         save_emergency(previous, emergency_text)
         return "emergency"
 
-    # Спочатку пробуємо cookies з нашої ж сесії
-    if cookies and csrf_token:
-        result = await fetch_schedule_with_cookies(cookies)
-        out = convert_schedule(result, previous)
-        save_json(out)
-        log(f"Збережено графік для {len(out.get('groups', {}))} груп")
-        return "schedule"
+    if not cookies or not csrf_token:
+        raise RuntimeError("Сторінка не пройшла перевірку (немає ні #modal-attention, ні форми з csrf)")
 
-    # Запасний варіант — штатний get_cleared_cookies (якщо сторінка змінилась)
-    log("Пробуємо запасний get_cleared_cookies()...")
-    raw_cookies, _ = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
-    filtered = filter_cookies(raw_cookies)
-    log(f"get_cleared_cookies повернув {len(filtered)} cookies")
-    result = await fetch_schedule_with_cookies(filtered)
+    async with ClientSession(cookies=cookies, headers={"User-Agent": real_ua}) as session:
+        async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
+            result = await client.get_home_num(city=CITY, street=STREET)
+
     out = convert_schedule(result, previous)
     save_json(out)
     log(f"Збережено графік для {len(out.get('groups', {}))} груп")
