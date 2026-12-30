@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 from datetime import datetime, timezone
 
 from aiohttp import ClientSession
@@ -16,6 +17,12 @@ STREET = os.environ.get("DTEK_STREET", "вул. Незалежності")
 OUTPUT_FILE = "schedule.json"
 ATTEMPT_TIMEOUT = 150
 MAX_DAY_GAP = 90000
+EMERGENCY_KEYWORDS = (
+    "екстрені відключення",
+    "аварійні відключення",
+    "графіки відключень при цьому не діють",
+    "графіки не діють",
+)
 # ================================================
 
 
@@ -67,6 +74,9 @@ def carry_over(data: dict, previous: dict):
 def convert_schedule(result, previous: dict) -> dict:
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "emergency": False,
+        "emergency_text": "",
+        "emergency_since": None,
         "groups": {},
     }
 
@@ -127,35 +137,72 @@ def convert_schedule(result, previous: dict) -> dict:
     carry_over(out, previous)
     return out
 
+
+async def fetch_emergency_notice() -> str:
+    """Перевіряє, чи на сторінці ДТЕК замість графіків показано модалку екстрених відключень."""
+    from playwright.async_api import async_playwright
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.goto(SCHEDULE_URL, wait_until="domcontentloaded", timeout=45000)
+            try:
+                await page.wait_for_selector("#modal-attention .m-attention__text", state="attached", timeout=20000)
+            except Exception:
+                await page.wait_for_timeout(4000)
+            text = await page.evaluate(
+                """() => {
+                    const el = document.querySelector('#modal-attention .m-attention__text');
+                    return el ? (el.textContent || '') : '';
+                }"""
+            )
+            cleaned = re.sub(r"\s+", " ", text or "").strip()
+            return cleaned
+        finally:
+            await browser.close()
+
+
+def is_emergency_text(text: str) -> bool:
+    low = (text or "").lower()
+    return any(k in low for k in EMERGENCY_KEYWORDS)
+
+
+def save_emergency(previous: dict, text: str):
+    if not previous.get("groups"):
+        raise RuntimeError("Немає попередніх груп, а сайт показує екстрені відключення")
+    now_iso = datetime.now(timezone.utc).isoformat()
+    data = dict(previous)
+    data["generated_at"] = now_iso
+    data["emergency"] = True
+    data["emergency_text"] = text
+    data["emergency_since"] = previous.get("emergency_since") if previous.get("emergency") else now_iso
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    print(f"🚨 Виявлено екстрені відключення: {text}")
+
+
 async def fetch_result():
-    # 1. Отримуємо cookies через Playwright
     cookies, csrf_token = await get_cleared_cookies(SCHEDULE_URL, show_browser=False)
-    print(f"Отримано {len(cookies)} cookies")
-    
-    # 2. ФІЛЬТРУЄМО: залишаємо лише ті ключі, які є іменами cookie,
-    #    а не метаданими (Domain, Path, Expires тощо)
-    #    Зазвичай get_cleared_cookies повертає словник, де ключі — це імена cookie.
-    #    Якщо ж він повертає список словників (як Playwright), потрібно конвертувати.
-    
-    # Спроба 1: Якщо cookies - це словник (найімовірніше для цієї бібліотеки)
+    print(f"Отримано {len(cookies)} cookies, csrf={'ok' if csrf_token else 'none'}")
+
     if isinstance(cookies, dict):
-        # Видаляємо зарезервовані ключі, якщо вони випадково є
-        reserved = {'Domain', 'Path', 'Expires', 'SameSite', 'Secure', 'HttpOnly', 'Max-Age'}
+        reserved = {"Domain", "Path", "Expires", "SameSite", "Secure", "HttpOnly", "Max-Age"}
         filtered_cookies = {k: v for k, v in cookies.items() if k not in reserved}
     else:
-        # Спроба 2: Якщо cookies - це список словників (формат Playwright)
-        filtered_cookies = {c['name']: c['value'] for c in cookies if 'name' in c and 'value' in c}
-    
-    # 3. Створюємо aiohttp сесію з відфільтрованими cookie
+        filtered_cookies = {c["name"]: c["value"] for c in cookies if "name" in c and "value" in c}
+
     async with ClientSession(cookies=filtered_cookies) as session:
         async with DtekClient(REGION, ajax_url=AJAX_URL, session=session) as client:
             return await client.get_home_num(city=CITY, street=STREET)
+
 
 async def main():
     print(f"[{datetime.now(timezone.utc)}] Починаємо отримання даних ДТЕК...")
     print(f"Використовуємо: city={CITY}, street={STREET}")
     previous = load_previous()
 
+    # Швидка перевірка на екстрені відключення після першої невдачі (щоб не чекати 3 таймаути)
     result = None
     for attempt in range(1, 4):
         try:
@@ -165,12 +212,26 @@ async def main():
             raise
         except Exception as e:
             print(f"Спроба {attempt}/3 невдала: {e!r}")
+            try:
+                notice = await asyncio.wait_for(fetch_emergency_notice(), timeout=60)
+                if is_emergency_text(notice):
+                    save_emergency(previous, notice)
+                    return
+                if notice:
+                    print(f"Знайдено #modal-attention (не екстрені): {notice[:200]}")
+            except Exception as e2:
+                print(f"Не вдалося перевірити #modal-attention: {e2!r}")
+
             if attempt == 3:
                 raise
             await asyncio.sleep(20 * attempt)
 
     data = convert_schedule(result, previous)
     if not data["groups"]:
+        notice = await asyncio.wait_for(fetch_emergency_notice(), timeout=60)
+        if is_emergency_text(notice):
+            save_emergency(previous, notice)
+            return
         raise RuntimeError("Порожня відповідь: schedule.json не перезаписано")
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
