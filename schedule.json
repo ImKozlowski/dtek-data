@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T05:31:29.082027+00:00",
+  "generated_at": "2027-01-01T05:46:03.219237+00:00",
   "source": "uapowerguardkit/outage-data-ua",
   "groups": {
     "GPV1.1": {
@@ -35,8 +35,8 @@
         "20": "no",
         "21": "no",
         "22": "no",
-        "23": "no",
-        "24": "no"
+        "23": "yes",
+        "24": "yes"
       },
       "fact_timestamp": "1798754400",
       "fact_yesterday": {
@@ -86,8 +86,8 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "second",
-        "10": "no",
+        "9": "yes",
+        "10": "second",
         "11": "no",
         "12": "no",
         "13": "no",
@@ -151,8 +151,8 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "second",
-        "10": "no",
+        "9": "yes",
+        "10": "second",
         "11": "no",
         "12": "first",
         "13": "yes",
@@ -216,8 +216,8 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "second",
-        "10": "no",
+        "9": "yes",
+        "10": "second",
         "11": "no",
         "12": "no",
         "13": "no",
@@ -230,8 +230,8 @@
         "20": "no",
         "21": "no",
         "22": "no",
-        "23": "yes",
-        "24": "yes"
+        "23": "no",
+        "24": "no"
       },
       "fact_timestamp": "1798754400",
       "fact_yesterday": {
@@ -541,8 +541,8 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "second",
-        "10": "no",
+        "9": "yes",
+        "10": "second",
         "11": "first",
         "12": "yes",
         "13": "yes",
@@ -606,8 +606,8 @@
         "6": "first",
         "7": "yes",
         "8": "yes",
-        "9": "second",
-        "10": "no",
+        "9": "yes",
+        "10": "second",
         "11": "no",
         "12": "yes",
         "13": "yes",
@@ -736,8 +736,8 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "second",
-        "10": "no",
+        "9": "yes",
+        "10": "second",
         "11": "no",
         "12": "first",
         "13": "yes",
@@ -929,8 +929,8 @@
     "6": "Субота",
     "7": "Неділя"
   },
-  "update_timestamp": "2027-01-01T04:31:31.624Z",
-  "mirror_last_updated": "2027-01-01T04:31:31.624Z",
+  "update_timestamp": "2027-01-01T05:41:08.680Z",
+  "mirror_last_updated": "2027-01-01T05:41:08.680Z",
   "emergency": false,
   "emergency_text": ""
 }
