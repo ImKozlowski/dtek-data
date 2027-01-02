@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T06:46:24.146997+00:00",
+  "generated_at": "2027-01-02T07:01:30.718045+00:00",
   "source": "uapowerguardkit/outage-data-ua",
   "groups": {
     "GPV1.1": {
@@ -281,11 +281,11 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "yes",
-        "10": "yes",
+        "9": "second",
+        "10": "no",
         "11": "no",
-        "12": "no",
-        "13": "first",
+        "12": "first",
+        "13": "yes",
         "14": "yes",
         "15": "yes",
         "16": "yes",
@@ -296,7 +296,7 @@
         "21": "no",
         "22": "no",
         "23": "no",
-        "24": "no"
+        "24": "yes"
       },
       "fact_timestamp": "1798840800",
       "fact_yesterday": {
@@ -346,8 +346,8 @@
         "6": "yes",
         "7": "yes",
         "8": "yes",
-        "9": "yes",
-        "10": "yes",
+        "9": "second",
+        "10": "no",
         "11": "no",
         "12": "no",
         "13": "no",
@@ -426,7 +426,7 @@
         "21": "no",
         "22": "no",
         "23": "no",
-        "24": "yes"
+        "24": "no"
       },
       "fact_timestamp": "1798840800",
       "fact_yesterday": {
@@ -479,8 +479,8 @@
         "9": "no",
         "10": "no",
         "11": "no",
-        "12": "first",
-        "13": "yes",
+        "12": "no",
+        "13": "first",
         "14": "yes",
         "15": "yes",
         "16": "yes",
@@ -929,8 +929,8 @@
     "6": "Субота",
     "7": "Неділя"
   },
-  "update_timestamp": "2027-01-02T06:31:15.987Z",
-  "mirror_last_updated": "2027-01-02T06:31:15.987Z",
+  "update_timestamp": "2027-01-02T06:46:07.206Z",
+  "mirror_last_updated": "2027-01-02T06:46:07.206Z",
   "emergency": false,
   "emergency_text": ""
 }
