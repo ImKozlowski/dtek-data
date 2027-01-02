@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T10:33:32.237766+00:00",
+  "generated_at": "2027-01-02T10:45:50.941614+00:00",
   "source": "uapowerguardkit/outage-data-ua",
   "groups": {
     "GPV1.1": {
@@ -350,7 +350,7 @@
         "10": "no",
         "11": "no",
         "12": "no",
-        "13": "no",
+        "13": "second",
         "14": "no",
         "15": "no",
         "16": "first",
@@ -929,8 +929,8 @@
     "6": "Субота",
     "7": "Неділя"
   },
-  "update_timestamp": "2027-01-02T09:31:27.162Z",
-  "mirror_last_updated": "2027-01-02T09:31:27.162Z",
+  "update_timestamp": "2027-01-02T10:31:27.638Z",
+  "mirror_last_updated": "2027-01-02T10:31:27.638Z",
   "emergency": false,
   "emergency_text": ""
 }
